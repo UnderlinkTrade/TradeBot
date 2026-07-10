@@ -1,0 +1,673 @@
+<title>Panel de salud — Garmin</title>
+<style>
+  .hd-root {
+    --surface-1: #fcfcfb;
+    --page: #f9f9f7;
+    --text-1: #0b0b0b;
+    --text-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.10);
+    --good: #006300;
+    --bad: #d03b3b;
+    --c-steps: #2a78d6;
+    --c-rhr: #e34948;
+    --c-deep: #2a78d6;
+    --c-light: #1baf7a;
+    --c-rem: #eda100;
+    --c-awake: #008300;
+    --c-bb: #4a3aa7;
+    --c-stress: #eb6834;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page);
+    color: var(--text-1);
+    min-height: 100vh;
+    padding: 24px clamp(12px, 3vw, 40px) 48px;
+    box-sizing: border-box;
+  }
+  @media (prefers-color-scheme: dark) {
+    .hd-root {
+      --surface-1: #1a1a19;
+      --page: #0d0d0d;
+      --text-1: #ffffff;
+      --text-2: #c3c2b7;
+      --muted: #898781;
+      --grid: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255, 255, 255, 0.10);
+      --good: #0ca30c;
+      --bad: #d03b3b;
+      --c-steps: #3987e5;
+      --c-rhr: #e66767;
+      --c-deep: #3987e5;
+      --c-light: #199e70;
+      --c-rem: #c98500;
+      --c-awake: #008300;
+      --c-bb: #9085e9;
+      --c-stress: #d95926;
+    }
+  }
+  :root[data-theme="light"] .hd-root {
+    --surface-1: #fcfcfb; --page: #f9f9f7; --text-1: #0b0b0b; --text-2: #52514e;
+    --muted: #898781; --grid: #e1e0d9; --baseline: #c3c2b7;
+    --border: rgba(11,11,11,0.10); --good: #006300; --bad: #d03b3b;
+    --c-steps: #2a78d6; --c-rhr: #e34948; --c-deep: #2a78d6; --c-light: #1baf7a;
+    --c-rem: #eda100; --c-awake: #008300; --c-bb: #4a3aa7; --c-stress: #eb6834;
+  }
+  :root[data-theme="dark"] .hd-root {
+    --surface-1: #1a1a19; --page: #0d0d0d; --text-1: #ffffff; --text-2: #c3c2b7;
+    --muted: #898781; --grid: #2c2c2a; --baseline: #383835;
+    --border: rgba(255,255,255,0.10); --good: #0ca30c; --bad: #d03b3b;
+    --c-steps: #3987e5; --c-rhr: #e66767; --c-deep: #3987e5; --c-light: #199e70;
+    --c-rem: #c98500; --c-awake: #008300; --c-bb: #9085e9; --c-stress: #d95926;
+  }
+
+  .hd-root * { box-sizing: border-box; }
+  .hd-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 4px; }
+  .hd-header h1 { font-size: 22px; font-weight: 650; margin: 0; }
+  .hd-sub { color: var(--text-2); font-size: 13px; margin: 0 0 16px; }
+  .hd-badge { font-size: 12px; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; background: var(--surface-1); }
+
+  .hd-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 20px; }
+  .hd-filters .hd-flabel { font-size: 13px; color: var(--text-2); margin-right: 4px; }
+  .hd-btn {
+    font: inherit; font-size: 13px; color: var(--text-1);
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 14px; cursor: pointer;
+  }
+  .hd-btn:hover { border-color: var(--baseline); }
+  .hd-btn[aria-pressed="true"] { font-weight: 650; border-color: var(--text-1); }
+  .hd-btn.hd-table-toggle { margin-left: auto; }
+
+  .hd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .hd-tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .hd-tile .t-label { font-size: 12.5px; color: var(--text-2); margin-bottom: 6px; }
+  .hd-tile .t-value { font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .hd-tile .t-value small { font-size: 14px; font-weight: 500; color: var(--text-2); margin-left: 2px; }
+  .hd-tile .t-delta { font-size: 12px; margin-top: 6px; color: var(--text-2); }
+  .hd-tile .t-delta .up-good, .hd-tile .t-delta .down-good { color: var(--good); font-weight: 600; }
+  .hd-tile .t-delta .up-bad, .hd-tile .t-delta .down-bad { color: var(--bad); font-weight: 600; }
+
+  .hd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 16px; }
+  .hd-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px 10px; position: relative; }
+  .hd-card h2 { font-size: 14.5px; font-weight: 650; margin: 0 0 2px; }
+  .hd-card .c-sub { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+  .hd-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-2); margin: 2px 0 6px; }
+  .hd-legend .lg { display: inline-flex; align-items: center; gap: 6px; }
+  .hd-legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .hd-legend .ln { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  .hd-chart { width: 100%; }
+  .hd-chart svg { display: block; width: 100%; height: auto; }
+  .hd-chart svg:focus { outline: 2px solid var(--c-steps); outline-offset: 2px; border-radius: 6px; }
+  .hd-chart .grid-line { stroke: var(--grid); stroke-width: 1; }
+  .hd-chart .axis-line { stroke: var(--baseline); stroke-width: 1; }
+  .hd-chart .tick-label { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .hd-chart .direct-label { fill: var(--text-1); font-size: 11.5px; font-weight: 600; }
+  .hd-chart .crosshair { stroke: var(--baseline); stroke-width: 1; }
+
+  .hd-tip {
+    position: absolute; pointer-events: none; z-index: 5; display: none;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.14); padding: 8px 10px; font-size: 12px;
+    min-width: 130px; max-width: 230px;
+  }
+  .hd-tip .tp-date { color: var(--muted); margin-bottom: 4px; }
+  .hd-tip .tp-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .hd-tip .tp-key { width: 12px; height: 3px; border-radius: 2px; flex: none; }
+  .hd-tip .tp-val { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .hd-tip .tp-name { color: var(--text-2); }
+
+  .hd-tablewrap { display: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; margin-top: 16px; overflow-x: auto; }
+  .hd-tablewrap.open { display: block; }
+  .hd-tablewrap table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  .hd-tablewrap th { text-align: right; color: var(--text-2); font-weight: 600; padding: 10px 12px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  .hd-tablewrap th:first-child, .hd-tablewrap td:first-child { text-align: left; }
+  .hd-tablewrap td { text-align: right; padding: 7px 12px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hd-tablewrap tr:last-child td { border-bottom: none; }
+
+  .hd-empty { padding: 32px; text-align: center; color: var(--muted); font-size: 14px; }
+  @media (max-width: 560px) { .hd-tile .t-value { font-size: 22px; } }
+</style>
+
+<div class="hd-root">
+  <div class="hd-header">
+    <h1>Panel de salud</h1>
+    <span class="hd-badge" id="hd-source"></span>
+  </div>
+  <p class="hd-sub" id="hd-meta"></p>
+
+  <div class="hd-filters" role="group" aria-label="Rango de fechas">
+    <span class="hd-flabel">Rango:</span>
+    <button class="hd-btn" data-range="7">7 días</button>
+    <button class="hd-btn" data-range="30" aria-pressed="true">30 días</button>
+    <button class="hd-btn" data-range="90">90 días</button>
+    <button class="hd-btn hd-table-toggle" id="hd-table-btn" aria-expanded="false">Ver tabla</button>
+  </div>
+
+  <div class="hd-tiles" id="hd-tiles"></div>
+
+  <div class="hd-grid">
+    <div class="hd-card">
+      <h2>Pasos por día</h2>
+      <p class="c-sub" id="sub-steps"></p>
+      <div class="hd-chart" id="ch-steps"></div>
+    </div>
+    <div class="hd-card">
+      <h2>Frecuencia cardíaca en reposo</h2>
+      <p class="c-sub">Latidos por minuto, medición nocturna</p>
+      <div class="hd-chart" id="ch-rhr"></div>
+    </div>
+    <div class="hd-card">
+      <h2>Sueño por etapas</h2>
+      <div class="hd-legend" id="lg-sleep"></div>
+      <div class="hd-chart" id="ch-sleep"></div>
+    </div>
+    <div class="hd-card">
+      <h2>Body Battery y estrés</h2>
+      <div class="hd-legend" id="lg-bb"></div>
+      <div class="hd-chart" id="ch-bb"></div>
+    </div>
+  </div>
+
+  <div class="hd-tablewrap" id="hd-table"></div>
+</div>
+
+<script>
+"use strict";
+const DATA = /*__DATA__*/null;
+
+(function () {
+  const root = document.querySelector(".hd-root");
+  if (!DATA || !DATA.days || !DATA.days.length) {
+    root.innerHTML = '<div class="hd-empty">No hay datos. Ejecuta primero health/garmin_fetch.py o health/demo_data.py.</div>';
+    return;
+  }
+
+  const fmtInt = new Intl.NumberFormat("es-ES");
+  const fmt1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const state = { range: 30 };
+
+  const fmtDay = (iso) => {
+    const d = new Date(iso + "T12:00:00");
+    return d.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  };
+  const fmtDayLong = (iso) => {
+    const d = new Date(iso + "T12:00:00");
+    return d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
+  };
+
+  // ---------- encabezado ----------
+  const srcEl = document.getElementById("hd-source");
+  srcEl.textContent = DATA.source === "demo" ? "Datos de ejemplo (demo)" : "Datos: Garmin Connect";
+  const metaBits = [];
+  if (DATA.profile && DATA.profile.name) metaBits.push(DATA.profile.name);
+  if (DATA.generated_at) metaBits.push("actualizado " + DATA.generated_at.replace("T", " "));
+  document.getElementById("hd-meta").textContent = metaBits.join(" · ");
+
+  // ---------- utilidades ----------
+  function days() { return DATA.days.slice(-state.range); }
+  function el(tag, cls) { const n = document.createElement(tag); if (cls) n.className = cls; return n; }
+  function svgEl(tag, attrs) {
+    const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  function mean(arr) {
+    const v = arr.filter((x) => x != null && !Number.isNaN(x));
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  }
+  function niceTicks(max) {
+    if (!max || max <= 0) max = 1;
+    const raw = max / 4;
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => max / s <= 5) || 10 * pow;
+    const ticks = [];
+    for (let v = 0; v <= max + step * 0.999; v += step) ticks.push(Math.round(v * 100) / 100);
+    return ticks;
+  }
+
+  // ---------- tooltip compartido ----------
+  function makeTip(card) {
+    const tip = el("div", "hd-tip");
+    card.appendChild(tip);
+    return {
+      show(dateISO, rows, clientX, clientY) {
+        tip.textContent = "";
+        const d = el("div", "tp-date");
+        d.textContent = fmtDayLong(dateISO);
+        tip.appendChild(d);
+        for (const r of rows) {
+          const row = el("div", "tp-row");
+          const key = el("span", "tp-key");
+          key.style.background = r.color;
+          const val = el("span", "tp-val");
+          val.textContent = r.value;
+          const name = el("span", "tp-name");
+          name.textContent = r.name;
+          row.appendChild(key); row.appendChild(val); row.appendChild(name);
+          tip.appendChild(row);
+        }
+        tip.style.display = "block";
+        const cardRect = card.getBoundingClientRect();
+        let x = clientX - cardRect.left + 14;
+        let y = clientY - cardRect.top + 10;
+        const tw = tip.offsetWidth, th = tip.offsetHeight;
+        if (x + tw > cardRect.width - 8) x = clientX - cardRect.left - tw - 14;
+        if (y + th > cardRect.height - 4) y = cardRect.height - th - 4;
+        tip.style.left = Math.max(4, x) + "px";
+        tip.style.top = Math.max(4, y) + "px";
+      },
+      hide() { tip.style.display = "none"; },
+    };
+  }
+
+  // ---------- marco de gráfico + interacción ----------
+  // Cada gráfico: crosshair que sigue al puntero, tooltip con todas las series
+  // en esa fecha, y navegación por teclado (flechas) con el mismo detalle.
+  function chartFrame(containerId, data, yMax, opts) {
+    const container = document.getElementById(containerId);
+    container.textContent = "";
+    const card = container.closest(".hd-card");
+    const W = Math.max(300, container.clientWidth || 460);
+    const H = 240;
+    const preTicks = niceTicks(yMax);
+    const maxTickLen = Math.max(...preTicks.map((t) => fmtInt.format(t).length));
+    const M = { t: 18, r: 14, b: 26, l: Math.max(30, 12 + maxTickLen * 6.6) };
+    const iw = W - M.l - M.r, ih = H - M.t - M.b;
+    const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", tabindex: "0" });
+    if (opts && opts.ariaLabel) svg.setAttribute("aria-label", opts.ariaLabel);
+    container.appendChild(svg);
+
+    const ticks = niceTicks(yMax);
+    const yTop = ticks[ticks.length - 1];
+    const y = (v) => M.t + ih - (v / yTop) * ih;
+    const n = data.length;
+    const band = iw / n;
+    const xc = (i) => M.l + band * i + band / 2;
+
+    for (const t of ticks) {
+      if (t > 0) svg.appendChild(svgEl("line", { x1: M.l, x2: M.l + iw, y1: y(t), y2: y(t), class: "grid-line" }));
+      const lbl = svgEl("text", { x: M.l - 6, y: y(t) + 3.5, "text-anchor": "end", class: "tick-label" });
+      lbl.textContent = fmtInt.format(t);
+      svg.appendChild(lbl);
+    }
+    svg.appendChild(svgEl("line", { x1: M.l, x2: M.l + iw, y1: y(0), y2: y(0), class: "axis-line" }));
+
+    const every = Math.max(1, Math.ceil(n / (W < 480 ? 4 : 6)));
+    for (let i = 0; i < n; i += every) {
+      const lbl = svgEl("text", { x: xc(i), y: H - 8, "text-anchor": "middle", class: "tick-label" });
+      lbl.textContent = fmtDay(data[i].date);
+      svg.appendChild(lbl);
+    }
+
+    return { svg, W, H, M, iw, ih, y, yTop, band, xc, n, card };
+  }
+
+  function attachHover(frame, data, tipRowsFor, highlight) {
+    const tip = makeTip(frame.card);
+    const cross = svgEl("line", { y1: frame.M.t, y2: frame.M.t + frame.ih, class: "crosshair", visibility: "hidden" });
+    frame.svg.appendChild(cross);
+    let idx = -1;
+
+    function showAt(i, cx, cy) {
+      idx = i;
+      cross.setAttribute("x1", frame.xc(i));
+      cross.setAttribute("x2", frame.xc(i));
+      cross.setAttribute("visibility", "visible");
+      tip.show(data[i].date, tipRowsFor(i), cx, cy);
+      if (highlight) highlight(i);
+    }
+    function hide() {
+      idx = -1;
+      cross.setAttribute("visibility", "hidden");
+      tip.hide();
+      if (highlight) highlight(-1);
+    }
+
+    frame.svg.addEventListener("pointermove", (ev) => {
+      const rect = frame.svg.getBoundingClientRect();
+      const sx = ((ev.clientX - rect.left) / rect.width) * frame.W;
+      let i = Math.floor((sx - frame.M.l) / frame.band);
+      i = Math.max(0, Math.min(frame.n - 1, i));
+      showAt(i, ev.clientX, ev.clientY);
+    });
+    frame.svg.addEventListener("pointerleave", hide);
+    frame.svg.addEventListener("keydown", (ev) => {
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight" && ev.key !== "Escape") return;
+      ev.preventDefault();
+      if (ev.key === "Escape") { hide(); return; }
+      let i = idx < 0 ? frame.n - 1 : idx + (ev.key === "ArrowRight" ? 1 : -1);
+      i = Math.max(0, Math.min(frame.n - 1, i));
+      const rect = frame.svg.getBoundingClientRect();
+      const cx = rect.left + (frame.xc(i) / frame.W) * rect.width;
+      showAt(i, cx, rect.top + rect.height / 2);
+    });
+    frame.svg.addEventListener("blur", hide);
+  }
+
+  // barra con extremo superior redondeado (4px) y base recta
+  function barPath(x, yTopPx, w, hPx) {
+    const r = Math.min(3, w / 2, hPx);
+    const x2 = x + w, yb = yTopPx + hPx;
+    return "M" + x + "," + yb + " L" + x + "," + (yTopPx + r) +
+      " Q" + x + "," + yTopPx + " " + (x + r) + "," + yTopPx +
+      " L" + (x2 - r) + "," + yTopPx +
+      " Q" + x2 + "," + yTopPx + " " + x2 + "," + (yTopPx + r) +
+      " L" + x2 + "," + yb + " Z";
+  }
+
+  // ---------- gráfico: pasos ----------
+  function renderSteps() {
+    const data = days();
+    const vals = data.map((d) => d.steps || 0);
+    const frame = chartFrame("ch-steps", data, Math.max(...vals, 1000), { ariaLabel: "Pasos por día" });
+    const gap = 2;
+    const bw = Math.min(24, Math.max(1.5, frame.band - gap));
+    const bars = [];
+    let maxI = 0;
+    vals.forEach((v, i) => { if (v > vals[maxI]) maxI = i; });
+
+    data.forEach((d, i) => {
+      const v = d.steps || 0;
+      const h = frame.y(0) - frame.y(v);
+      const p = svgEl("path", { d: barPath(frame.xc(i) - bw / 2, frame.y(v), bw, h) });
+      p.style.fill = "var(--c-steps)";
+      frame.svg.appendChild(p);
+      bars.push(p);
+    });
+
+    // etiqueta directa solo en el máximo del rango
+    const lbl = svgEl("text", { x: frame.xc(maxI), y: frame.y(vals[maxI]) - 5, "text-anchor": "middle", class: "direct-label" });
+    lbl.textContent = fmtInt.format(vals[maxI]);
+    const half = lbl.textContent.length * 3.4;
+    lbl.setAttribute("x", Math.max(frame.M.l + half, Math.min(frame.M.l + frame.iw - half, frame.xc(maxI))));
+    frame.svg.appendChild(lbl);
+
+    attachHover(frame, data,
+      (i) => [{ color: getComputedStyle(root).getPropertyValue("--c-steps"), value: fmtInt.format(data[i].steps || 0), name: "pasos" }],
+      (i) => bars.forEach((b, j) => { b.style.opacity = i === -1 || i === j ? "1" : "0.45"; })
+    );
+
+    const avg = mean(vals);
+    document.getElementById("sub-steps").textContent = "Promedio del rango: " + fmtInt.format(Math.round(avg || 0)) + " pasos";
+  }
+
+  // ---------- gráfico: FC en reposo ----------
+  function renderRHR() {
+    const data = days();
+    const vals = data.map((d) => d.resting_hr);
+    const present = vals.filter((v) => v != null);
+    const frame = chartFrame("ch-rhr", data, Math.max(...present, 60), { ariaLabel: "Frecuencia cardíaca en reposo por día" });
+    drawLineSeries(frame, data, [{ key: "resting_hr", name: "FC reposo (ppm)", cssVar: "--c-rhr", fmt: (v) => fmtInt.format(v) + " ppm" }], true);
+  }
+
+  // ---------- gráfico: Body Battery y estrés ----------
+  function renderBB() {
+    const data = days();
+    const series = [
+      { key: "body_battery_high", name: "Body Battery (máx. del día)", cssVar: "--c-bb", fmt: (v) => fmtInt.format(v) },
+      { key: "stress_avg", name: "Estrés (promedio)", cssVar: "--c-stress", fmt: (v) => fmtInt.format(v) },
+    ];
+    const frame = chartFrame("ch-bb", data, 100, { ariaLabel: "Body Battery y estrés por día" });
+    drawLineSeries(frame, data, series, false);
+
+    const lg = document.getElementById("lg-bb");
+    lg.textContent = "";
+    for (const s of series) {
+      const item = el("span", "lg");
+      const ln = el("span", "ln");
+      ln.style.background = "var(" + s.cssVar + ")";
+      item.appendChild(ln);
+      item.appendChild(document.createTextNode(s.name));
+      lg.appendChild(item);
+    }
+  }
+
+  function drawLineSeries(frame, data, series, withArea) {
+    const surface = getComputedStyle(root).getPropertyValue("--surface-1").trim();
+    for (const s of series) {
+      const pts = data.map((d, i) => (d[s.key] == null ? null : [frame.xc(i), frame.y(d[s.key])]));
+      let path = "", started = false;
+      for (const p of pts) {
+        if (!p) { started = false; continue; }
+        path += (started ? " L" : " M") + p[0].toFixed(1) + "," + p[1].toFixed(1);
+        started = true;
+      }
+      if (withArea && series.length === 1) {
+        const seg = pts.filter(Boolean);
+        if (seg.length > 1) {
+          const area = svgEl("path", {
+            d: path + " L" + seg[seg.length - 1][0].toFixed(1) + "," + frame.y(0) + " L" + seg[0][0].toFixed(1) + "," + frame.y(0) + " Z",
+          });
+          area.style.fill = "var(" + s.cssVar + ")";
+          area.style.opacity = "0.1";
+          frame.svg.appendChild(area);
+        }
+      }
+      const line = svgEl("path", { d: path, fill: "none", "stroke-width": "2", "stroke-linejoin": "round", "stroke-linecap": "round" });
+      line.style.stroke = "var(" + s.cssVar + ")";
+      frame.svg.appendChild(line);
+
+      // marcador final con anillo de superficie + etiqueta directa del último valor
+      let lastI = -1;
+      for (let i = data.length - 1; i >= 0; i--) if (data[i][s.key] != null) { lastI = i; break; }
+      if (lastI >= 0) {
+        const cx = frame.xc(lastI), cy = frame.y(data[lastI][s.key]);
+        const dot = svgEl("circle", { cx: cx, cy: cy, r: 4, stroke: surface, "stroke-width": "2" });
+        dot.style.fill = "var(" + s.cssVar + ")";
+        frame.svg.appendChild(dot);
+        const lbl = svgEl("text", { x: Math.min(cx + 7, frame.W - 4), y: cy + 4, class: "direct-label" });
+        lbl.textContent = s.fmt ? s.fmt(data[lastI][s.key]) : String(data[lastI][s.key]);
+        if (cx + 7 + lbl.textContent.length * 6.6 > frame.W - 2) {
+          lbl.setAttribute("x", cx - 7);
+          lbl.setAttribute("text-anchor", "end");
+          lbl.setAttribute("y", cy - 7);
+        }
+        frame.svg.appendChild(lbl);
+      }
+    }
+
+    attachHover(frame, data, (i) => series
+      .filter((s) => data[i][s.key] != null)
+      .map((s) => ({
+        color: getComputedStyle(root).getPropertyValue(s.cssVar),
+        value: s.fmt ? s.fmt(data[i][s.key]) : String(data[i][s.key]),
+        name: s.name,
+      })));
+  }
+
+  // ---------- gráfico: sueño apilado ----------
+  const SLEEP_STAGES = [
+    { key: "deep_h", name: "Profundo", cssVar: "--c-deep" },
+    { key: "light_h", name: "Ligero", cssVar: "--c-light" },
+    { key: "rem_h", name: "REM", cssVar: "--c-rem" },
+    { key: "awake_h", name: "Despierto", cssVar: "--c-awake" },
+  ];
+
+  function renderSleep() {
+    const data = days();
+    const totals = data.map((d) => (d.sleep ? SLEEP_STAGES.reduce((a, s) => a + (d.sleep[s.key] || 0), 0) : 0));
+    const frame = chartFrame("ch-sleep", data, Math.max(...totals, 8), { ariaLabel: "Horas de sueño por etapa y día" });
+    const gap = 2;
+    const bw = Math.min(24, Math.max(1.5, frame.band - gap));
+    const groups = [];
+
+    data.forEach((d, i) => {
+      const g = svgEl("g", {});
+      if (d.sleep) {
+        let acc = 0;
+        const parts = SLEEP_STAGES.map((s) => ({ s, v: d.sleep[s.key] || 0 })).filter((p) => p.v > 0);
+        parts.forEach((p, pi) => {
+          const y0 = frame.y(acc + p.v), y1 = frame.y(acc);
+          const isTop = pi === parts.length - 1;
+          const x = frame.xc(i) - bw / 2;
+          // hueco de 2px en color de superficie entre segmentos; extremo superior redondeado
+          const h = Math.max(0.5, y1 - y0 - (pi > 0 ? gap : 0));
+          const yAdj = y0;
+          let node;
+          if (isTop) node = svgEl("path", { d: barPath(x, yAdj, bw, h) });
+          else node = svgEl("rect", { x: x, y: yAdj, width: bw, height: h });
+          node.style.fill = "var(" + p.s.cssVar + ")";
+          g.appendChild(node);
+          acc += p.v;
+        });
+      }
+      frame.svg.appendChild(g);
+      groups.push(g);
+    });
+
+    attachHover(frame, data, (i) => {
+      const d = data[i];
+      if (!d.sleep) return [{ color: "transparent", value: "—", name: "sin datos de sueño" }];
+      const rows = [{
+        color: getComputedStyle(root).getPropertyValue("--text-2"),
+        value: fmt1.format(d.sleep.total_h || 0) + " h",
+        name: "total",
+      }];
+      for (const s of SLEEP_STAGES) {
+        rows.push({
+          color: getComputedStyle(root).getPropertyValue(s.cssVar),
+          value: fmt1.format(d.sleep[s.key] || 0) + " h",
+          name: s.name.toLowerCase(),
+        });
+      }
+      return rows;
+    }, (i) => groups.forEach((g, j) => { g.style.opacity = i === -1 || i === j ? "1" : "0.45"; }));
+
+    const lg = document.getElementById("lg-sleep");
+    lg.textContent = "";
+    for (const s of SLEEP_STAGES) {
+      const item = el("span", "lg");
+      const sw = el("span", "sw");
+      sw.style.background = "var(" + s.cssVar + ")";
+      item.appendChild(sw);
+      item.appendChild(document.createTextNode(s.name));
+      lg.appendChild(item);
+    }
+  }
+
+  // ---------- tarjetas ----------
+  function renderTiles() {
+    const data = days();
+    const box = document.getElementById("hd-tiles");
+    box.textContent = "";
+
+    function lastValid(fn) {
+      for (let i = data.length - 1; i >= 0; i--) {
+        const v = fn(data[i]);
+        if (v != null) return { v, date: data[i].date };
+      }
+      return null;
+    }
+
+    // delta vs promedio del rango; upGood indica si subir es bueno
+    function tile(label, fn, unit, upGood, fmt) {
+      const last = lastValid(fn);
+      const avg = mean(data.map(fn));
+      const t = el("div", "hd-tile");
+      const l = el("div", "t-label"); l.textContent = label; t.appendChild(l);
+      const v = el("div", "t-value");
+      if (last == null) { v.textContent = "—"; t.appendChild(v); box.appendChild(t); return; }
+      v.textContent = fmt ? fmt(last.v) : fmtInt.format(Math.round(last.v));
+      if (unit) { const u = document.createElement("small"); u.textContent = unit; v.appendChild(u); }
+      t.appendChild(v);
+      if (avg != null && avg !== 0 && upGood !== null) {
+        const pct = ((last.v - avg) / avg) * 100;
+        const d = el("div", "t-delta");
+        const arrow = pct >= 0 ? "▲" : "▼";
+        const cls = (pct >= 0 ? "up-" : "down-") + ((pct >= 0) === upGood ? "good" : "bad");
+        const strong = el("span", cls);
+        strong.textContent = arrow + " " + fmt1.format(Math.abs(pct)) + " %";
+        d.appendChild(strong);
+        d.appendChild(document.createTextNode(" vs prom. " + state.range + " días"));
+        t.appendChild(d);
+      }
+      box.appendChild(t);
+    }
+
+    tile("Pasos (último día)", (d) => d.steps, "", true);
+    tile("Sueño (última noche)", (d) => (d.sleep ? d.sleep.total_h : null), " h", true, (v) => fmt1.format(v));
+    tile("FC en reposo", (d) => d.resting_hr, " ppm", false);
+    tile("Body Battery máx.", (d) => d.body_battery_high, "", true);
+    tile("Estrés promedio", (d) => d.stress_avg, "", false);
+
+    if (DATA.profile && DATA.profile.vo2max != null) {
+      const t = el("div", "hd-tile");
+      const l = el("div", "t-label"); l.textContent = "VO₂ máx"; t.appendChild(l);
+      const v = el("div", "t-value"); v.textContent = fmt1.format(DATA.profile.vo2max);
+      const u = document.createElement("small"); u.textContent = " ml/kg/min"; v.appendChild(u);
+      t.appendChild(v);
+      box.appendChild(t);
+    }
+  }
+
+  // ---------- tabla ----------
+  function renderTable() {
+    const wrap = document.getElementById("hd-table");
+    wrap.textContent = "";
+    const data = days().slice().reverse();
+    const table = el("table");
+    const cols = ["Fecha", "Pasos", "FC reposo", "Sueño (h)", "Profundo", "Ligero", "REM", "Estrés", "BB máx", "BB mín", "Calorías"];
+    const thead = el("thead"); const trh = el("tr");
+    for (const c of cols) { const th = el("th"); th.textContent = c; trh.appendChild(th); }
+    thead.appendChild(trh); table.appendChild(thead);
+    const tbody = el("tbody");
+    const cell = (tr, v) => { const td = el("td"); td.textContent = v == null ? "—" : v; tr.appendChild(td); };
+    for (const d of data) {
+      const tr = el("tr");
+      cell(tr, fmtDayLong(d.date));
+      cell(tr, d.steps != null ? fmtInt.format(d.steps) : null);
+      cell(tr, d.resting_hr);
+      cell(tr, d.sleep ? fmt1.format(d.sleep.total_h) : null);
+      cell(tr, d.sleep ? fmt1.format(d.sleep.deep_h) : null);
+      cell(tr, d.sleep ? fmt1.format(d.sleep.light_h) : null);
+      cell(tr, d.sleep ? fmt1.format(d.sleep.rem_h) : null);
+      cell(tr, d.stress_avg);
+      cell(tr, d.body_battery_high);
+      cell(tr, d.body_battery_low);
+      cell(tr, d.calories != null ? fmtInt.format(d.calories) : null);
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+  }
+
+  // ---------- orquestación ----------
+  function renderAll() {
+    renderTiles();
+    renderSteps();
+    renderRHR();
+    renderSleep();
+    renderBB();
+    renderTable();
+  }
+
+  for (const btn of document.querySelectorAll(".hd-btn[data-range]")) {
+    btn.addEventListener("click", () => {
+      state.range = Math.min(parseInt(btn.dataset.range, 10), DATA.days.length);
+      for (const b of document.querySelectorAll(".hd-btn[data-range]")) b.setAttribute("aria-pressed", String(b === btn));
+      renderAll();
+    });
+  }
+
+  const tableBtn = document.getElementById("hd-table-btn");
+  tableBtn.addEventListener("click", () => {
+    const wrap = document.getElementById("hd-table");
+    const open = wrap.classList.toggle("open");
+    tableBtn.setAttribute("aria-expanded", String(open));
+    tableBtn.textContent = open ? "Ocultar tabla" : "Ver tabla";
+    if (open) wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(renderAll, 180);
+  });
+
+  state.range = Math.min(30, DATA.days.length);
+  renderAll();
+})();
+</script>
